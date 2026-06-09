@@ -1,0 +1,12 @@
+Default host: x86_64-unknown-linux-gnu
+rustup home:  /home/user/.rustup
+
+installed toolchains
+--------------------
+stable-x86_64-unknown-linux-gnu (default)
+nightly-x86_64-unknown-linux-gnu
+
+active toolchain
+-----------------
+stable-x86_64-unknown-linux-gnu (default)
+rustc 1.77.0 (a36se73c8 2024-03-26)

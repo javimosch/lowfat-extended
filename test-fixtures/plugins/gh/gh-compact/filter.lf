@@ -1,0 +1,76 @@
+#!/usr/bin/env lowfat-filter
+# gh-compact — compact GitHub CLI output for LLM contexts
+
+# ── pr ────────────────────────────────────────────────────────────
+pr, ultra:
+    keep /^(number|title|state|author|base|head|createdAt|merge|url|#)/
+    head 10
+    else "gh pr: none"
+
+pr, lite:
+    head 60
+
+pr:
+    head 30
+
+# ── issue ─────────────────────────────────────────────────────────
+issue, ultra:
+    keep /^(title|state|author|labels|createdAt|#|number)/
+    head 10
+    else "gh issue: none"
+
+issue, lite:
+    head 60
+
+issue:
+    head 30
+
+# ── repo ──────────────────────────────────────────────────────────
+repo, ultra:
+    keep /^(name|owner|visibility|fork|defaultBranch|description|url|homepageUrl|isPrivate|isFork)/
+    head 10
+    else "gh repo: none"
+
+repo:
+    head 30
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    keep /^(status|conclusion|name|headBranch|createdAt|updatedAt|✓|✗|X)/
+    head 10
+    else "gh run: no recent runs"
+
+run, lite:
+    head 60
+
+run:
+    head 30
+
+# ── release ───────────────────────────────────────────────────────
+release, ultra:
+    keep /^(tagName|name|isLatest|isPrerelease|createdAt|publishedAt)/
+    head 10
+    else "gh release: none"
+
+release:
+    head 30
+
+# ── auth ──────────────────────────────────────────────────────────
+auth, ultra:
+    keep /^(Logged|Token|User|Account|active)/
+    head 5
+    else "gh auth: not logged in"
+
+auth:
+    head 15
+
+# ── search ────────────────────────────────────────────────────────
+search, ultra:
+    head 15
+
+search:
+    head 40
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

@@ -1,0 +1,5 @@
+[plugin]
+name = "journalctl-compact"
+version = "0.1.0"
+description = "Compact journalctl output for LLM contexts (log lines explode quickly)"
+commands = ["journalctl"]

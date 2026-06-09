@@ -1,0 +1,6 @@
+[plugin]
+name = "terraform-compact"
+version = "0.1.0"
+description = "Compact terraform plan/apply/destroy output for LLM contexts"
+commands = ["terraform", "tofu"]
+subcommands = ["plan", "apply", "destroy", "output"]

@@ -1,0 +1,6 @@
+[plugin]
+name = "curl-compact"
+version = "0.1.0"
+description = "Compact curl output for LLM contexts"
+commands = ["curl"]
+subcommands = []

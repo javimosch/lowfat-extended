@@ -1,0 +1,27 @@
+#!/usr/bin/env lowfat-filter
+# make-compact — compact make output for LLM contexts
+
+# ── build (default) ───────────────────────────────────────────────
+# Make output is highly variable; focus on errors and compilation output
+*, ultra:
+    if exit failed:
+        keep /^make(\\[|:)|error:|Error:|fatal:|undefined|cannot find/
+        tail 30
+    else:
+        keep /^make(\\[|:)|error:|Error:|fatal:|warning:/
+        tail 10
+        or "make: ok"
+
+*, lite:
+    if exit failed:
+        tail 80
+        or "make: failed"
+    else:
+        tail 60
+
+*:
+    if exit failed:
+        tail 50
+        or "make: failed"
+    else:
+        tail 30

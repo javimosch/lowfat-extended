@@ -1,0 +1,6 @@
+[plugin]
+name = "yarn-compact"
+version = "0.1.0"
+description = "Compact yarn output for LLM contexts"
+commands = ["yarn"]
+subcommands = ["add", "install", "build", "test", "audit", "upgrade", "remove", "lint", "format"]

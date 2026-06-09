@@ -1,0 +1,8 @@
+2024-01-15 10:30:00        1024 my-bucket
+2024-01-14 09:20:00         512 another-bucket
+PRE some-prefix/
+                           Key: some-file.txt
+                    LastModified: 2024-01-15T10:30:00Z
+                           ETag: "abc123"
+                           Size: 4096
+                           StorageClass: STANDARD

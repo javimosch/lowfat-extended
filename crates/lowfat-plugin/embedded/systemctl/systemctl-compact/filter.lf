@@ -1,0 +1,39 @@
+#!/usr/bin/env lowfat-filter
+# systemctl-compact — compact systemctl output for LLM contexts
+# env: $sub $level $exit $args
+
+status:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(●|Active:|Main PID:|Tasks:)/
+                head 8
+            lite:
+                keep /^(●|Loaded:|Active:|Main PID:|Tasks:|Memory:|CGroup:|●)/
+                head 30
+            else:
+                keep /^(●|Loaded:|Active:|Main PID:|Tasks:|Memory:|CGroup:)/
+                head 15
+
+is-active|is-enabled:
+    head 1
+
+list-units|list-services:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep / loaded | active | failed /
+                head 15
+            lite:
+                keep /^●| loaded | active | failed | inactive /
+                head 60
+            else:
+                keep /^●| loaded | active | failed | inactive /
+                head 30
+
+*:
+    head 30

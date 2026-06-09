@@ -1,0 +1,59 @@
+#!/usr/bin/env lowfat-filter
+# yarn-compact — compact yarn output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(success|error|warning|info|✨|Done)/
+    tail 5
+    else "yarn install: ok"
+
+install, lite:
+    head 60
+
+install:
+    head 30
+
+# ── add ───────────────────────────────────────────────────────────
+add, ultra:
+    keep /^(success|error|warning|info)/
+    tail 5
+    else "yarn add: ok"
+
+add:
+    head 30
+
+# ── test / build ──────────────────────────────────────────────────
+test|build, ultra:
+    keep /^(PASS|FAIL|Test Suites|Tests|✓|✗|error|Error|Done)/
+    head 10
+    else "yarn test: ok"
+
+test|build, lite:
+    drop /^(yarn run|$)/
+    head 60
+
+test|build:
+    drop /^(yarn run|$)/
+    head 30
+
+# ── audit ─────────────────────────────────────────────────────────
+audit, ultra:
+    keep /(?i)(critical|high|moderate|low|vulnerabilit|CVE)/
+    head 5
+    else "yarn audit: no vulnerabilities"
+
+audit:
+    head 30
+
+# ── upgrade ───────────────────────────────────────────────────────
+upgrade, ultra:
+    keep /^(info|success|error)/
+    head 5
+    else "yarn upgrade: ok"
+
+upgrade:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

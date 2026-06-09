@@ -1,0 +1,86 @@
+#!/usr/bin/env lowfat-filter
+# deno-compact — compact deno output for LLM contexts
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    if exit failed:
+        keep /^(error|Error|Uncaught|TypeError|ReferenceError|SyntaxError)/
+        tail 15
+    else:
+        tail 5
+
+run:
+    if exit failed:
+        keep /^(error|Error|Uncaught|TypeError|ReferenceError|SyntaxError)/
+        tail 40
+    else:
+        tail 20
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    keep /^(ok |FAIL|error|Test result|tests|passed|failed)/
+    head 10
+    else "deno test: ok"
+
+test, lite:
+    keep /^(ok |FAIL|running|test|error|Test result)/
+    head 60
+
+test:
+    keep /^(ok |FAIL|running|test|error|Test result)/
+    head 30
+
+# ── compile ───────────────────────────────────────────────────────
+compile, ultra:
+    keep /^(Check|Bundle|Compile|error|emit)/
+    tail 5
+    else "deno compile: ok"
+
+compile:
+    head 20
+
+# ── lint ──────────────────────────────────────────────────────────
+lint, ultra:
+    keep /^(error|Error|found|No lint issues)/
+    head 5
+    else "deno lint: no issues"
+
+lint:
+    head 30
+
+# ── fmt ───────────────────────────────────────────────────────────
+fmt, ultra:
+    keep /^(Checked|Formatted|error)/
+    tail 3
+    else "deno fmt: ok"
+
+fmt:
+    head 15
+
+# ── check ─────────────────────────────────────────────────────────
+check, ultra:
+    keep /^(Check|error|Error|found)/
+    tail 5
+    else "deno check: ok"
+
+check:
+    head 20
+
+# ── task ──────────────────────────────────────────────────────────
+task, ultra:
+    tail 10
+
+task:
+    tail 30
+
+# ── info ──────────────────────────────────────────────────────────
+info, ultra:
+    keep /^(local|root|type|emit|deps|versions)/
+    head 15
+
+info:
+    head 40
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

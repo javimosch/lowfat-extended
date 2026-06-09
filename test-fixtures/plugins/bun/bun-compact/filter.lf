@@ -1,0 +1,74 @@
+#!/usr/bin/env lowfat-filter
+# bun-compact — compact bun output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(bun install|Saved|error|warn)/
+    tail 5
+    else "bun install: ok"
+
+install, lite:
+    drop /^bun add \\x1b/
+    head 60
+
+install:
+    head 30
+
+# ── add ───────────────────────────────────────────────────────────
+add, ultra:
+    keep /^(Saved|error|warn)/
+    tail 3
+    else "bun add: ok"
+
+add:
+    head 20
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    keep /^(✓|✗|PASS|FAIL|error|Test Results|Tests)/
+    head 10
+    else "bun test: ok"
+
+test, lite:
+    head 80
+
+test:
+    head 40
+
+# ── build ─────────────────────────────────────────────────────────
+build, ultra:
+    keep /^(Done|error|Built|bundles)/
+    tail 3
+    else "bun build: ok"
+
+build:
+    head 20
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    tail 10
+
+run:
+    tail 30
+
+# ── pm ────────────────────────────────────────────────────────────
+pm, ultra:
+    keep /^(Package|Name|Version)/
+    head 10
+    else "bun pm: ok"
+
+pm:
+    head 30
+
+# ── upgrade ───────────────────────────────────────────────────────
+upgrade, ultra:
+    keep /^(info|Updated|error)/
+    tail 2
+    else "bun upgrade: ok"
+
+upgrade:
+    head 10
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

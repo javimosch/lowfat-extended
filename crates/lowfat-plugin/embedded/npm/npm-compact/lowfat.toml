@@ -1,0 +1,6 @@
+[plugin]
+name = "npm-compact"
+version = "0.1.0"
+description = "Compact npm install/test/audit output for LLM contexts"
+commands = ["npm"]
+subcommands = ["install", "ci", "test", "audit", "run"]

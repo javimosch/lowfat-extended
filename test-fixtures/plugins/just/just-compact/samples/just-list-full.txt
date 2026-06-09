@@ -1,0 +1,5 @@
+Available recipes:
+    build    # Build the project
+    test     # Run tests
+    clean    # Clean artifacts
+    deploy   # Deploy to production

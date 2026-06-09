@@ -1,0 +1,63 @@
+#!/usr/bin/env lowfat-filter
+# terraform-compact — compact terraform plan/apply output for LLM contexts
+# env: $sub $level $exit $args
+
+define strip-timestamps:
+    drop /^(╷|│)\s*$/
+    drop /^$/
+
+define keep-changes:
+    keep /^  #|^  +|^Plan:|^No changes|^Apply|^Changes to Outputs|^Deleted /
+
+plan:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep-changes
+                keep /Will|changed|added|destroyed|No changes|Plan:/
+                head 15
+                or "terraform plan: no changes"
+            lite:
+                keep-changes
+                head 100
+            else:
+                keep-changes
+                head 50
+
+apply:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(Apply|Outputs|No changes|Error|Releasing)/
+                head 10
+                or "terraform apply: complete"
+            lite:
+                head 60
+            else:
+                head 30
+
+output:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:  head 10
+            else:   head 30
+
+destroy:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(Plan:|Destroy|No changes|Error)/
+                head 10
+            else:
+                head 30
+
+*:
+    head 30

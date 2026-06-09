@@ -1,0 +1,6 @@
+[plugin]
+name = "dotnet-compact"
+version = "0.1.0"
+description = "Compact dotnet output for LLM contexts"
+commands = ["dotnet"]
+subcommands = ["build", "test", "publish", "restore", "run", "pack", "list", "watch", "format", "tool"]

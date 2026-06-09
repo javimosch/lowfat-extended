@@ -1,0 +1,6 @@
+[plugin]
+name = "systemctl-compact"
+version = "0.1.0"
+description = "Compact systemctl status/list-units output for LLM contexts"
+commands = ["systemctl"]
+subcommands = ["status", "is-active", "is-enabled", "list-units", "list-services"]

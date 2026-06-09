@@ -1,0 +1,121 @@
+#!/usr/bin/env lowfat-filter
+# aws-compact — compact AWS CLI output for LLM contexts
+# env: $sub $level $exit $args
+
+# ── s3 ───────────────────────────────────────────────────────────
+s3, ultra:
+    keep /^(PRE|Bucket:|Key:|LastModified|ETag|Size|Total|UploadId|Completed)/  
+    head 10
+    else "aws s3: ok"
+
+s3, lite:
+    drop /^[0-9]{4}-[0-9]{2}-[0-9]{2}/
+    head 60
+
+s3:
+    drop /^[0-9]{4}-[0-9]{2}-[0-9]{2}/
+    head 30
+
+# ── ec2 ──────────────────────────────────────────────────────────
+ec2, ultra:
+    keep /^(INSTANCE|RESERVATION|GROUP|PLACEMENT|MONITORING|STATE|vpc|Network)/
+    head 15
+    else "aws ec2: ok"
+
+ec2, lite:
+    drop /^[[:space:]]+(State|LaunchTime|Tags|CapacityReservation|MetadataOptions|EnclaveOptions|PrivateDnsName|PlatformDetails|UsageOperation|CurrentInstanceBootMode)/
+    head 60
+
+ec2:
+    drop /^[[:space:]]+(State|LaunchTime|Tags|CapacityReservation|MetadataOptions|EnclaveOptions|PrivateDnsName|PlatformDetails|UsageOperation|CurrentInstanceBootMode)/
+    head 30
+
+# ── iam ──────────────────────────────────────────────────────────
+iam, ultra:
+    keep /^(USER|ROLE|GROUP|POLICY|ARN|AKIA)/
+    head 15
+    else "aws iam: ok"
+
+iam, lite:
+    head 60
+
+iam:
+    head 30
+
+# ── lambda ───────────────────────────────────────────────────────
+lambda, ultra:
+    keep /^(FunctionName|FunctionArn|Runtime|Role|Handler|CodeSize|LastModified)/
+    head 10
+    else "aws lambda: ok"
+
+lambda, lite:
+    drop /^(LastModified|CodeSha256|RevisionId|TracingConfig|SnapStart) /
+    head 60
+
+lambda:
+    drop /^(LastModified|CodeSha256|RevisionId|TracingConfig|SnapStart) /
+    head 30
+
+# ── logs ─────────────────────────────────────────────────────────
+logs, ultra:
+    keep /ERROR|FATAL|Exception|TRACE/
+    tail 15
+    else "aws logs: no errors in window"
+
+logs, lite:
+    drop /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/
+    tail 60
+
+logs:
+    drop /^[0-9]{4}-[0-9]{2}-[0-9]{2}T/
+    tail 30
+
+# ── cloudformation ───────────────────────────────────────────────
+cloudformation, ultra:
+    keep /^(StackId|StackName|StackStatus|CreationTime|OutputKey|OutputValue)/
+    head 10
+    else "aws cloudformation: ok"
+
+cloudformation:
+    head 40
+
+# ── sts ──────────────────────────────────────────────────────────
+sts, ultra:
+    keep /^(UserId|Account|Arn|Expiration)/
+    head 5
+    else "aws sts: ok"
+
+sts:
+    head 20
+
+# ── ssm ──────────────────────────────────────────────────────────
+ssm, ultra:
+    keep /^(Name|Type|Value|Version|LastModifiedDate|ARN)/
+    head 10
+    else "aws ssm: ok"
+
+ssm:
+    head 30
+
+# ── eks ──────────────────────────────────────────────────────────
+eks, ultra:
+    keep /^(NAME|ARN|STATUS|ENDPOINT|VERSION|ROLE_ARN|CREATED)/
+    head 10
+    else "aws eks: ok"
+
+eks:
+    head 30
+
+# ── rds ──────────────────────────────────────────────────────────
+rds, ultra:
+    keep /^(DBINSTANCE|DB_IDENTIFIER|CLASS|ENGINE|STATUS|ENDPOINT)/
+    head 10
+    else "aws rds: ok"
+
+rds:
+    drop /^[[:space:]]+(DBInstance|Endpoint|SubnetGroup|PendingModified)/
+    head 30
+
+# ── default ──────────────────────────────────────────────────────
+*:
+    head 30

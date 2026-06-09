@@ -1,0 +1,6 @@
+[plugin]
+name = "pip-compact"
+version = "0.1.0"
+description = "Compact pip output for LLM contexts"
+commands = ["pip", "pip3"]
+subcommands = ["install", "list", "show", "audit", "freeze", "uninstall", "download", "check", "compile"]

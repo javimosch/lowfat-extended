@@ -1,0 +1,6 @@
+[plugin]
+name = "act-compact"
+version = "0.1.0"
+description = "Compact act (GitHub Actions locally) output for LLM contexts"
+commands = ["act"]
+subcommands = ["list", "lint", "run", "check", "pull_request", "push", "workflow_dispatch", "schedule"]

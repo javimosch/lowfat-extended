@@ -1,0 +1,77 @@
+#!/usr/bin/env lowfat-filter
+# dotnet-compact — compact dotnet CLI output for LLM contexts
+
+# ── build ─────────────────────────────────────────────────────────
+build, ultra:
+    keep /^(Build succeeded|Build FAILED|error|warning CS|\\([0-9]+\\)|Done building)/
+    head 10
+    else "dotnet build: ok"
+
+build, lite:
+    drop /^(  (Determining|Restoring|Generating|Installing|Writing|Copying))/
+    head 60
+
+build:
+    drop /^(  (Determining|Restoring|Generating|Installing|Writing|Copying))/
+    head 30
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    keep /^(Test run|Passed!|Failed!|Skipped|Total|error|Error)/
+    head 10
+    else "dotnet test: ok"
+
+test, lite:
+    drop /^  (Starting|Finished)/
+    head 60
+
+test:
+    drop /^  (Starting|Finished)/
+    head 30
+
+# ── publish ───────────────────────────────────────────────────────
+publish, ultra:
+    keep /^(Build succeeded|Build FAILED|Published|publish:|error)/
+    head 5
+    else "dotnet publish: ok"
+
+publish:
+    head 20
+
+# ── restore ───────────────────────────────────────────────────────
+restore, ultra:
+    keep /^(Restore completed|Restore failed|error|Determining|Restored)/
+    head 5
+    else "dotnet restore: ok"
+
+restore:
+    drop /^(  (Determining|Restoring))/
+    head 15
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    if exit failed:
+        keep /^(error|Error|Unhandled|Exception|Build FAILED)/
+        tail 20
+    else:
+        tail 10
+
+run:
+    if exit failed:
+        keep /^(error|Error|Unhandled|Exception|Build FAILED)/
+        tail 50
+    else:
+        tail 30
+
+# ── format ────────────────────────────────────────────────────────
+format, ultra:
+    keep /^(  Formatted|error)/
+    head 5
+    else "dotnet format: ok"
+
+format:
+    head 20
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

@@ -1,0 +1,11 @@
+[plugin]
+name = "kubectl-compact"
+version = "0.1.0"
+description = "Compact kubectl get/logs/events/describe/apply output for LLM contexts"
+commands = ["kubectl", "k"]
+bin = "kubectl"
+subcommands = ["get", "logs", "events", "describe", "apply"]
+
+[runtime.requires]
+python = ">=3.10"
+uv = "*"

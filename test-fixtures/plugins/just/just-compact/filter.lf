@@ -1,0 +1,59 @@
+#!/usr/bin/env lowfat-filter
+# just-compact — compact just (command runner) output for LLM contexts
+
+# ── --list ────────────────────────────────────────────────────────
+--list, ultra:
+    head 15
+    else "just --list: no recipes"
+
+--list:
+    head 50
+
+# ── --summary ─────────────────────────────────────────────────────
+--summary, ultra:
+    head 20
+    else "just --summary: no recipes"
+
+--summary:
+    head 50
+
+# ── --dump ────────────────────────────────────────────────────────
+--dump:
+    head 100
+
+# ── --choose ──────────────────────────────────────────────────────
+--choose:
+    head 40
+
+# ── --show ────────────────────────────────────────────────────────
+--show:
+    head 30
+
+# ── --init ────────────────────────────────────────────────────────
+--init, ultra:
+    head 5
+
+--init:
+    head 15
+
+# ── default (recipe execution) ────────────────────────────────────
+# Just recipes can produce many kinds of output; focus on errors
+*, ultra:
+    if exit failed:
+        keep /^(error|Error|just:)/
+        tail 10
+    else:
+        tail 5
+        or "just: ok"
+
+*, lite:
+    if exit failed:
+        tail 40
+    else:
+        tail 30
+
+*:
+    if exit failed:
+        tail 20
+    else:
+        tail 15

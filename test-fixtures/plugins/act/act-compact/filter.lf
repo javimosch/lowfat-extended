@@ -1,0 +1,37 @@
+#!/usr/bin/env lowfat-filter
+# act-compact — compact act (GitHub Actions local runner) output for LLM contexts
+
+# ── list / lint ───────────────────────────────────────────────────
+list, ultra:
+    head 15
+    else "act list: no workflows"
+
+list:
+    head 50
+
+lint, ultra:
+    keep /^(Workflow|error|warn|YAML)/
+    head 5
+    else "act lint: ok"
+
+lint:
+    head 20
+
+# ── run / default ─────────────────────────────────────────────────
+# act output has stages: [Workflow] [Job] [Step] [Command] with timestamps
+*, ultra:
+    if exit failed:
+        keep /\\[(ERROR|FAILURE|error)\\]/
+        tail 10
+    else:
+        keep /\\[(✓|SUCCESS)\\]/
+        tail 5
+        or "act: ok"
+
+*, lite:
+    drop /^\\[.*\\]   /
+    head 60
+
+*:
+    drop /^\\[.*\\]   /
+    head 30

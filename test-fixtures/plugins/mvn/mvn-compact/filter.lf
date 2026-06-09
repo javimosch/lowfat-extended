@@ -1,0 +1,56 @@
+#!/usr/bin/env lowfat-filter
+# mvn-compact — compact Maven output for LLM contexts
+
+# ── compile / package / install / deploy ──────────────────────────
+compile|package|install|deploy|verify, ultra:
+    if exit failed:
+        keep /^(ERROR|error|FAILURE|BUILD FAILURE|Could not resolve|Failed to execute)/
+        tail 15
+    else:
+        keep /^(BUILD SUCCESS|BUILD FAILURE|BUILD)/
+        tail 3
+        else "mvn: ok"
+
+compile|package|install|deploy|verify, lite:
+    if exit failed:
+        tail 80
+    else:
+        keep /^(BUILD SUCCESS|BUILD FAILURE|BUILD|\\[INFO\\] ---|\\[INFO\\] Results|\\[INFO\\] Reactor)/
+        head 60
+
+compile|package|install|deploy|verify:
+    if exit failed:
+        tail 50
+    else:
+        keep /^(BUILD SUCCESS|BUILD FAILURE|BUILD|\\[INFO\\] ---|\\[INFO\\] Results|\\[INFO\\] Reactor)/
+        head 30
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    keep /^(Tests run|BUILD|error|FAILURE)/
+    head 10
+    else "mvn test: ok"
+
+test:
+    keep /^(Tests run|BUILD|\\[INFO\\] Results|error)/
+    head 30
+
+# ── clean ─────────────────────────────────────────────────────────
+clean, ultra:
+    head 5
+    else "mvn clean: ok"
+
+clean:
+    head 15
+
+# ── dependency ────────────────────────────────────────────────────
+dependency, ultra:
+    keep /^(Dependency|Found|Unused)/
+    head 10
+
+dependency:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

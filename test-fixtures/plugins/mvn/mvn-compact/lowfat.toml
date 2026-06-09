@@ -1,0 +1,6 @@
+[plugin]
+name = "mvn-compact"
+version = "0.1.0"
+description = "Compact Maven output for LLM contexts"
+commands = ["mvn", "mvnw"]
+subcommands = ["compile", "test", "package", "install", "deploy", "clean", "verify", "site", "dependency"]

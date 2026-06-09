@@ -1,0 +1,52 @@
+#!/usr/bin/env lowfat-filter
+# go-compact — compact go build/test output for LLM contexts
+# env: $sub $level $exit $args
+
+build|install:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:  head 5
+            lite:   head 50
+            else:   head 25
+
+test:
+    match level:
+        ultra:
+            keep /^(ok|FAIL|--- |PASS|$)/
+            head 10
+            or "go test: ok"
+        lite:
+            keep /^(ok|FAIL|--- |PASS|$)/
+            head 60
+        else:
+            keep /^(ok|FAIL|--- |PASS|$)/
+            head 30
+
+vet:
+    match level:
+        ultra:  head 10
+        lite:   head 100
+        else:   head 50
+
+run:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:  head 15
+            lite:   head 80
+            else:   head 40
+
+mod:
+    match level:
+        ultra:
+            keep /^(go: downloading|go: finding|go: updated)/
+            head 5
+            or "go mod: ok"
+        else:
+            head 20
+
+*:
+    head 30

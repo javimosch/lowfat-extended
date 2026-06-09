@@ -1,0 +1,4 @@
+Workflows in /home/user/project/.github/workflows/:
+  CI (ci.yml)
+  Lint (lint.yml)
+  Deploy (deploy.yml)

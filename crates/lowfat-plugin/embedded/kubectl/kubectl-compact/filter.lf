@@ -1,0 +1,97 @@
+#!/usr/bin/env lowfat-filter
+# kubectl-compact — compact kubectl output for LLM contexts
+# env: $sub $level $exit $args
+
+# Prune server-side fields from YAML output using Python + PyYAML.
+# kubectl get -o yaml dumps managedFields, resourceVersion,
+# generation, creationTimestamp that drown the manifest.
+define clean-yaml:
+    python: |
+        # /// script
+        # requires-python = ">=3.10"
+        # dependencies = ["pyyaml>=6"]
+        # ///
+        import sys, yaml
+
+        DROP = {"managedFields", "resourceVersion", "generation",
+                "creationTimestamp", "uid", "selfLink",
+                "ownerReferences"}
+
+        def prune(node):
+            if isinstance(node, dict):
+                if "annotations" in node:
+                    node["annotations"] = f"<{len(node['annotations'])} entries>"
+                return {k: prune(v) for k, v in node.items() if k not in DROP}
+            if isinstance(node, list):
+                return [prune(x) for x in node]
+            return node
+
+        raw = sys.stdin.read()
+        try:
+            docs = list(yaml.safe_load_all(raw))
+        except yaml.YAMLError:
+            sys.stdout.write(raw)            # passthrough non-YAML
+            sys.exit(0)
+
+        for d in docs:
+            if d is None: continue
+            yaml.safe_dump(prune(d), sys.stdout, default_flow_style=False, sort_keys=False)
+            print("---")
+
+get:
+    if -o json:
+        raw
+    elif --output json:
+        raw
+    elif -o yaml:
+        clean-yaml
+        head 200
+    elif --output yaml:
+        clean-yaml
+        head 200
+    else:
+        match level:
+            ultra:  head 20
+            lite:   head 80
+            else:   head 40
+
+logs:
+    match level:
+        ultra:
+            keep /ERROR|FATAL|panic|Exception/
+            tail 30
+            or "no errors in window"
+        lite:
+            tail 120
+        else:
+            drop /^\s*$/
+            tail 60
+
+events:
+    match level:
+        ultra:
+            keep /Warning|Error/
+            tail 20
+        else:
+            tail 40
+
+describe:
+    match level:
+        ultra:  head 30
+        lite:   head 120
+        else:   head 60
+
+apply:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(deployment|service|configmap|namespace|pod)/
+                head 5
+                or "kubectl apply: ok"
+            else:
+                head 20
+
+*:
+    head 30

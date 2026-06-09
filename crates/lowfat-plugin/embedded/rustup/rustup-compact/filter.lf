@@ -1,0 +1,67 @@
+#!/usr/bin/env lowfat-filter
+# rustup-compact — compact rustup output for LLM contexts
+
+# ── show ──────────────────────────────────────────────────────────
+show, ultra:
+    keep /^(Default|Override|installed|active|stable|nightly|beta|host|rustc)/
+    head 10
+
+show:
+    head 30
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(info:|Downloading|installing|error:)/
+    tail 3
+    else "rustup install: ok"
+
+install:
+    head 20
+
+# ── update ────────────────────────────────────────────────────────
+update, ultra:
+    keep /^(info:|  stable|  nightly|  beta|Updated|error:)/
+    tail 5
+    else "rustup update: ok"
+
+update:
+    head 20
+
+# ── default ───────────────────────────────────────────────────────
+default, ultra:
+    keep /^(info:|Updated)/
+    tail 2
+    else "rustup default: ok"
+
+default:
+    head 10
+
+# ── toolchain ─────────────────────────────────────────────────────
+toolchain, ultra:
+    keep /^(info:|installed|active|stable|nightly|beta)/
+    head 10
+
+toolchain:
+    head 30
+
+# ── component ─────────────────────────────────────────────────────
+component, ultra:
+    keep /^(info:|installing|Downloading|error:)/
+    tail 3
+    else "rustup component: ok"
+
+component:
+    head 15
+
+# ── target ────────────────────────────────────────────────────────
+target, ultra:
+    keep /^(info:|installed|Downloading|error:)/
+    tail 3
+    else "rustup target: ok"
+
+target:
+    head 15
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

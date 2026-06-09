@@ -1,0 +1,6 @@
+[plugin]
+name = "bun-compact"
+version = "0.1.0"
+description = "Compact bun output for LLM contexts"
+commands = ["bun"]
+subcommands = ["install", "add", "remove", "build", "test", "run", "pm", "update", "upgrade", "init", "create", "x"]

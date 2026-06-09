@@ -1,0 +1,118 @@
+#!/usr/bin/env lowfat-filter
+# flutter-compact — compact flutter output for LLM contexts
+# env: $sub $level $exit $args
+
+# ── doctor ────────────────────────────────────────────────────────
+# Flutter doctor uses: [✓] (ok), [✗] (error), [!] (warning)
+# The symbols are Unicode characters inside brackets.
+doctor, ultra:
+    keep /^Doctor |^\[[✓✗!]\] |^! Doctor |^No issues/
+    head 10
+    else "flutter doctor: ok"
+
+doctor, lite:
+    keep /^Doctor |^\[[✓✗!]\] |^! Doctor |^No issues/
+    head 60
+
+doctor:
+    keep /^Doctor |^\[[✓✗!]\] |^! Doctor |^No issues/
+    head 30
+
+# ── build ─────────────────────────────────────────────────────────
+# Flutter build output: "Running Gradle task..." then "✓ Built ..."
+build, ultra:
+    if exit failed:
+        keep /^Error |^error |^FAILED|Gradle task.*failed/
+        tail 10
+    else:
+        keep /^✓ Built|^Built |^Running /
+        tail 3
+        or "flutter build: ok"
+
+build, lite:
+    drop /^  (Generating|Creating|Installing|Writing)/
+    head 80
+
+build:
+    drop /^  (Generating|Creating|Installing|Writing)/
+    head 40
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    if exit failed:
+        keep /^[0-9]+:[0-9]+|Some tests failed|FAILED|^Error/
+        head 10
+    else:
+        keep /^All tests passed|^[0-9]+:[0-9]+.*all|^Test /
+        head 5
+        or "flutter test: ok"
+
+test, lite:
+    keep /^[0-9]+:[0-9]+|^(Test |All |Some |error)/
+    head 80
+
+test:
+    keep /^[0-9]+:[0-9]+|^(Test |All |Some |error)/
+    head 40
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    if exit failed:
+        keep /^Error|^error|^Syncing|^Flutter run/
+        tail 10
+    else:
+        tail 5
+
+run, lite:
+    if exit failed:
+        keep /^Error|^error|^Syncing|^Flutter run/
+        tail 60
+    else:
+        tail 40
+
+run:
+    if exit failed:
+        keep /^Error|^error|^Syncing|^Flutter run/
+        tail 30
+    else:
+        tail 20
+
+# ── analyze ───────────────────────────────────────────────────────
+analyze, ultra:
+    if exit failed:
+        keep /^error |^Error|^warning |^info /
+        head 10
+    else:
+        keep /^No issues/
+        head 3
+        or "flutter analyze: no issues"
+
+analyze, lite:
+    keep /^No issues|^error |^Error|^warning |^info /
+    head 60
+
+analyze:
+    keep /^No issues|^error |^Error|^warning |^info /
+    head 30
+
+# ── pub ───────────────────────────────────────────────────────────
+pub, ultra:
+    keep /^(Resolved|Downloaded|error|Changed|Running)/
+    head 5
+    else "flutter pub: ok"
+
+pub:
+    head 20
+
+# ── devices ───────────────────────────────────────────────────────
+devices, ultra:
+    keep /^[•] |^Android|^iOS|^Chrome|^web |^macOS|^linux|^windows|^Edge/
+    head 10
+    else "flutter devices: none connected"
+
+devices:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

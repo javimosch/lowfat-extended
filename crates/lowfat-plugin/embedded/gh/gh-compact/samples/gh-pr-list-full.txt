@@ -1,0 +1,4 @@
+number	title	state	author	base
+42	Fix login bug	OPEN	user1	main
+41	Add docs	MERGED	user2	main
+40	Refactor API	CLOSED	user3	develop

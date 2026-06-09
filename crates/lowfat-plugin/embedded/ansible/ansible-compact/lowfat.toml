@@ -1,0 +1,6 @@
+[plugin]
+name = "ansible-compact"
+version = "0.1.0"
+description = "Compact ansible output for LLM contexts"
+commands = ["ansible", "ansible-playbook", "ansible-galaxy", "ansible-inventory", "ansible-config"]
+subcommands = ["playbook", "galaxy", "inventory", "config", "all", "localhost"]

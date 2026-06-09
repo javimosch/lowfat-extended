@@ -1,0 +1,83 @@
+#!/usr/bin/env lowfat-filter
+# podman-compact — compact podman output for LLM contexts
+
+# ── ps ────────────────────────────────────────────────────────────
+ps, ultra:
+    keep /^(CONTAINER ID|IMAGE|COMMAND|CREATED|STATUS|PORTS|NAMES)/
+    head 15
+    else "podman ps: no containers"
+
+ps, lite:
+    head 80
+
+ps:
+    head 40
+
+# ── images ────────────────────────────────────────────────────────
+images, ultra:
+    keep /^(REPOSITORY|TAG|IMAGE ID|CREATED|SIZE)/
+    head 15
+    else "podman images: none"
+
+images, lite:
+    head 80
+
+images:
+    head 40
+
+# ── logs ──────────────────────────────────────────────────────────
+logs, ultra:
+    tail 10
+    or "podman logs: empty"
+
+logs:
+    tail 40
+
+# ── build ─────────────────────────────────────────────────────────
+build, ultra:
+    keep /^(Successfully|Error|ERRO|STEP)/
+    tail 5
+    else "podman build: ok"
+
+build:
+    drop /^(STEP \\/)/
+    tail 50
+
+# ── pull ──────────────────────────────────────────────────────────
+pull, ultra:
+    keep /^(Trying|Getting|Writing|Error|Storing)/
+    tail 3
+    else "podman pull: ok"
+
+pull:
+    head 15
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    head 10
+
+run:
+    head 30
+
+# ── system ────────────────────────────────────────────────────────
+system, ultra:
+    keep /^(Podman|Images|Containers|Storage|Registry)/
+    head 10
+    else "podman system: ok"
+
+system:
+    head 30
+
+# ── compose ───────────────────────────────────────────────────────
+compose, ultra:
+    keep /^(podman|Container|Name|Status)/
+    head 10
+    else "podman compose: ok"
+
+compose:
+    drop /^(Creating|Starting|Stopping|Waiting) /
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

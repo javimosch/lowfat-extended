@@ -1,0 +1,18 @@
+#!/usr/bin/env lowfat-filter
+# curl-compact — compact curl output for LLM contexts
+
+# curl -v is notoriously verbose; extract the essential connection
+# info and drop the SSL/certificate chatter.
+
+*, ultra:
+    keep /^(\\* (Trying|Connected|SSL|Server|certificate|Request|Content|HTTP|GET|POST)|[<>] |{ |} |[{\\[]|\"status|\"error|\"message)/
+    head 15
+    else "curl: ok"
+
+*, lite:
+    drop /^\\* (ALPN|SSL|CAfile|CApath|subject|issuer|start|expire|issuer|TLS|subjectAlt|cipher|NPN)/
+    head 80
+
+*:
+    drop /^\\* (ALPN|SSL|CAfile|CApath|subject|issuer|start|expire|issuer|TLS|subjectAlt|cipher|NPN)/
+    head 40

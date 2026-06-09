@@ -1,0 +1,6 @@
+bun install v1.1.0 (b28cfb1e)
+ + express@4.18.2
+ + zod@3.22.4
+ + typescript@5.4.3
+
+ 725 packages installed [2.1s]

@@ -1,0 +1,6 @@
+[plugin]
+name = "brew-compact"
+version = "0.1.0"
+description = "Compact Homebrew output for LLM contexts"
+commands = ["brew"]
+subcommands = ["install", "update", "upgrade", "list", "info", "doctor", "outdated", "search", "uninstall", "pin"]

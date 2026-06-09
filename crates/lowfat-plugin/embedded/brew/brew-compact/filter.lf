@@ -1,0 +1,77 @@
+#!/usr/bin/env lowfat-filter
+# brew-compact — compact Homebrew output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(🍺|Error:|Warning:|==> Downloading|==> Installing)/
+    tail 5
+    else "brew install: ok"
+
+install, lite:
+    head 60
+
+install:
+    head 30
+
+# ── update ────────────────────────────────────────────────────────
+update, ultra:
+    keep /^(Already|Updated|Error:|Warning:)/
+    tail 3
+    else "brew update: ok"
+
+update:
+    head 20
+
+# ── upgrade ───────────────────────────────────────────────────────
+upgrade, ultra:
+    keep /^(🍺|Error:|Warning:|==> Upgrading)/
+    tail 5
+    else "brew upgrade: ok"
+
+upgrade, lite:
+    keep /^(🍺|Error:|Warning:|==> Upgrading|==> Installing)/
+    head 60
+
+upgrade:
+    keep /^(🍺|Error:|Warning:|==> Upgrading|==> Installing)/
+    head 30
+
+# ── list ──────────────────────────────────────────────────────────
+list, ultra:
+    head 20
+
+list:
+    head 50
+
+# ── info ──────────────────────────────────────────────────────────
+info, ultra:
+    keep /^(  |stable|bottled|INSTALLED|From|License|Analytics)/
+    head 15
+
+info:
+    head 40
+
+# ── doctor ─────────────────────────────────────────────────────────
+doctor, ultra:
+    keep /^(Warning|Error|CAUTION|Your system|We found)/
+    head 10
+    else "brew doctor: no issues found"
+
+doctor, lite:
+    keep /^(Warning|Error|CAUTION|Your system|We found)/
+    head 60
+
+doctor:
+    keep /^(Warning|Error|CAUTION|Your system|We found)/
+    head 30
+
+# ── outdated ──────────────────────────────────────────────────────
+outdated, ultra:
+    head 10
+
+outdated:
+    head 50
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

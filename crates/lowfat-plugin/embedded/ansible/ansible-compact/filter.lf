@@ -1,0 +1,45 @@
+#!/usr/bin/env lowfat-filter
+# ansible-compact — compact ansible output for LLM contexts
+
+# ── playbook ──────────────────────────────────────────────────────
+playbook, ultra:
+    keep /^(PLAY|TASK|ok:|changed:|failed:|unreachable:|skipped:|fatal:|PLAY RECAP|localhost|custom_stats)/
+    head 20
+    else "ansible-playbook: ok"
+
+playbook, lite:
+    keep /^(PLAY|TASK|ok:|changed:|failed:|unreachable:|skipped:|fatal:|PLAY RECAP)/
+    head 80
+
+playbook:
+    keep /^(PLAY|TASK|ok:|changed:|failed:|unreachable:|skipped:|fatal:|PLAY RECAP)/
+    head 40
+
+# ── galaxy ────────────────────────────────────────────────────────
+galaxy, ultra:
+    keep /^(Role|Name|Description|Version|Author|Type)/
+    head 10
+    else "ansible-galaxy: ok"
+
+galaxy:
+    head 30
+
+# ── inventory ─────────────────────────────────────────────────────
+inventory, ultra:
+    keep /^(?i)(host|vars|children|ungrouped)/
+    head 15
+    else "ansible-inventory: ok"
+
+inventory:
+    head 40
+
+# ── config ────────────────────────────────────────────────────────
+config, ultra:
+    head 10
+
+config:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

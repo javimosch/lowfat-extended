@@ -1,0 +1,62 @@
+#!/usr/bin/env lowfat-filter
+# pip-compact — compact pip output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(Successfully installed|ERROR|error:)/
+    head 5
+    else "pip install: ok"
+
+install, lite:
+    drop /^(Collecting|Downloading|━━|  Using|  Preparing|  Building)/
+    head 60
+
+install:
+    drop /^(Collecting|Downloading|━━|  Using|  Preparing|  Building)/
+    head 30
+
+# ── list ──────────────────────────────────────────────────────────
+list, ultra:
+    keep /^(Package|──|!)/  # ! marks outdated packages
+    head 20
+    else "pip list: no packages"
+
+list:
+    head 50
+
+# ── show ──────────────────────────────────────────────────────────
+show, ultra:
+    keep /^(Name|Version|Summary|License|Homepage)/
+    head 10
+
+show:
+    head 30
+
+# ── audit ─────────────────────────────────────────────────────────
+audit, ultra:
+    keep /^(Name|Version|Identifier|Vulnerability|CVE)/
+    head 10
+    else "pip audit: no vulnerabilities found"
+
+audit, lite:
+    head 60
+
+audit:
+    head 30
+
+# ── freeze ────────────────────────────────────────────────────────
+freeze:
+    head 100
+
+# ── check ─────────────────────────────────────────────────────────
+check, ultra:
+    keep /(?i)(incompatible|conflict|missing|error)/
+    head 10
+    else "pip check: ok"
+
+check:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

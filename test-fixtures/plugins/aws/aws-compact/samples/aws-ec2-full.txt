@@ -1,0 +1,10 @@
+INSTANCE	ami-12345	i-abc123	t2.micro	running	key-pair
+    State: running
+    LaunchTime: 2024-01-15T10:30:00.000Z
+    VpcId: vpc-12345
+    SubnetId: subnet-12345
+    PrivateIpAddress: 10.0.1.5
+    PublicIpAddress: 54.123.45.67
+    InstanceType: t2.micro
+    Tags:
+        Key: Name, Value: my-instance

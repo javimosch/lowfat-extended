@@ -1,0 +1,81 @@
+#!/usr/bin/env lowfat-filter
+# mvn-compact — compact Maven output for LLM contexts
+# env: $sub $level $exit $args
+#
+# Maven output uses standard log prefixes:
+#   [INFO]     — normal progress messages
+#   [WARNING]  — non-fatal issues (some plugins use [WARN])
+#   [ERROR]    — fatal conditions or build failures
+#
+# Key patterns:
+#   BUILD SUCCESS / BUILD FAILURE
+#   Tests run: N, Failures: N
+#   --- plugin:version:goal ---
+
+define build-meta:
+    keep /^\[INFO\] BUILD |^\[ERROR\] |^\[WARNING\] |^\[WARN\] |^Tests run: /
+
+# ── compile / package / install / deploy ──────────────────────────
+compile|package|install|deploy|verify, ultra:
+    if exit failed:
+        keep /^\[ERROR\] |^BUILD FAILURE|Failed to execute|Could not resolve/
+        tail 15
+        or "mvn: failed"
+    else:
+        keep /^\[INFO\] BUILD SUCCESS/
+        tail 3
+        or "mvn: ok"
+
+compile|package|install|deploy|verify, lite:
+    if exit failed:
+        tail 80
+    else:
+        build-meta
+        head 60
+
+compile|package|install|deploy|verify:
+    if exit failed:
+        tail 50
+    else:
+        build-meta
+        head 30
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    if exit failed:
+        keep /^\[ERROR\] |FAILURE|BUILD FAILURE|Tests run:.*Failures: [1-9][0-9]*/
+        head 10
+        or "mvn test: ok"
+    else:
+        keep /^Tests run: |^BUILD|^\[INFO\] BUILD /
+        head 5
+        or "mvn test: ok"
+
+test, lite:
+    keep /^Tests run: |^\[ERROR\] |^\[WARNING\] |^\[WARN\] |^\[INFO\] BUILD |^\[INFO\] ---|^Running /
+    head 80
+
+test:
+    keep /^Tests run: |^\[ERROR\] |^\[WARNING\] |^\[WARN\] |^\[INFO\] BUILD |^\[INFO\] ---|^Running /
+    head 40
+
+# ── clean ─────────────────────────────────────────────────────────
+clean, ultra:
+    keep /^\[INFO\] BUILD |^\[ERROR\] /
+    tail 3
+    else "mvn clean: ok"
+
+clean:
+    head 15
+
+# ── dependency ────────────────────────────────────────────────────
+dependency, ultra:
+    keep /^\[INFO\] |^\[WARNING\] |^\[WARN\] /
+    head 10
+
+dependency:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

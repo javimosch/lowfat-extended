@@ -1,0 +1,6 @@
+[plugin]
+name = "sops-compact"
+version = "0.1.0"
+description = "Compact sops output for LLM contexts"
+commands = ["sops"]
+subcommands = ["encrypt", "decrypt", "edit", "set", "unset", "rotate", "filestatus", "keys", "publish", "updatekeys"]

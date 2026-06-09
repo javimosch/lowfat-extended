@@ -1,0 +1,48 @@
+#!/usr/bin/env lowfat-filter
+# act-compact — compact act (GitHub Actions local runner) output
+# env: $sub $level $exit $args
+#
+# act output format:
+#   [WorkflowName/JobName] 🚀 Start ...     — container/docker setup
+#   [WorkflowName/JobName] ⭐ Run ...        — step start
+#   [WorkflowName/JobName] ✅ Success ...    — step success
+#   [WorkflowName/JobName] 🐳 docker ...     — docker operations
+#   [WorkflowName/JobName] ⚙ ::command::... — workflow commands
+#   [WorkflowName/JobName] 🏁 Job ...        — job outcome
+#   | [command] ...                         — script command echo
+#   | ...                                   — script output
+#   time="..." level=info msg="..."         — daemon logs
+
+# ── list / lint ───────────────────────────────────────────────────
+list, ultra:
+    head 15
+    else "act list: no workflows"
+
+list:
+    head 50
+
+lint, ultra:
+    keep /^\[|\btime=/
+    head 5
+    else "act lint: ok"
+
+lint:
+    head 20
+
+# ── run / default ─────────────────────────────────────────────────
+*, ultra:
+    if exit failed:
+        keep /\[.*\] (FAILURE|failure|Error)/
+        tail 10
+    else:
+        keep /\[.*\] (✅|Success|🏁 Job succeeded)/
+        tail 5
+        or "act: ok"
+
+*, lite:
+    drop /^\[.*\] 🐳 /
+    head 60
+
+*:
+    drop /^\[.*\] 🐳 /
+    head 30

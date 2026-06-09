@@ -187,11 +187,15 @@ mod tests {
 
         for p in &embedded {
             if let PluginSource::Embedded { filter_lf } = &p.source {
-                assert!(
-                    lowfat_core::lf::parse(filter_lf).is_ok(),
-                    "{}: embedded filter.lf failed to parse",
-                    p.manifest.plugin.name
-                );
+                match lowfat_core::lf::parse(filter_lf) {
+                    Ok(_) => {}
+                    Err(e) => {
+                        panic!(
+                            "{}: embedded filter.lf failed to parse\n{:#}",
+                            p.manifest.plugin.name, e
+                        );
+                    }
+                }
             }
         }
     }

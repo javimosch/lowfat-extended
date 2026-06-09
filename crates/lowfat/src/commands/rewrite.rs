@@ -67,8 +67,8 @@ mod tests {
 
     #[test]
     fn skips_unknown_command() {
-        // curl has no builtin/plugin filter by default.
-        assert_eq!(rewrite_command("curl https://example.com"), None);
+        // xzy has no builtin/plugin filter by default.
+        assert_eq!(rewrite_command("xzy --foo bar"), None);
     }
 
     #[test]

@@ -1,0 +1,82 @@
+#!/usr/bin/env lowfat-filter
+# flutter-compact — compact flutter output for LLM contexts
+
+# ── doctor ────────────────────────────────────────────────────────
+doctor, ultra:
+    keep /^(Doctor|\\[✓\\]|\\[✗\\]|\\[!\\]|No issues)/
+    head 10
+    else "flutter doctor: ok"
+
+doctor, lite:
+    keep /^(Doctor|\\[✓\\]|\\[✗\\]|\\[!\\]|No issues|Running)/
+    head 60
+
+doctor:
+    keep /^(Doctor|\\[✓\\]|\\[✗\\]|\\[!\\]|No issues|Running)/
+    head 30
+
+# ── build ─────────────────────────────────────────────────────────
+build, ultra:
+    keep /^(√|Built|error|Error|Running|Compiling|Gradle)/
+    tail 5
+    else "flutter build: ok"
+
+build, lite:
+    drop /^  (Generating|Creating|Installing|Writing)/
+    head 60
+
+build:
+    drop /^  (Generating|Creating|Installing|Writing)/
+    head 30
+
+# ── test ──────────────────────────────────────────────────────────
+test, ultra:
+    keep /^(Test|Tests|All|Some|error|Error|✓|✗)/
+    head 10
+    else "flutter test: ok"
+
+test:
+    keep /^(Test|Tests|All|Some|error|Error)/
+    head 30
+
+# ── run ───────────────────────────────────────────────────────────
+run, ultra:
+    tail 10
+
+run:
+    if exit failed:
+        keep /^(Flutter run|error|Error|Syncing|Debug)/
+        tail 40
+    else:
+        tail 20
+
+# ── analyze ───────────────────────────────────────────────────────
+analyze, ultra:
+    keep /^(No issues|error|Error|warning|info)/
+    head 5
+    else "flutter analyze: no issues"
+
+analyze:
+    keep /^(No issues|error|Error|warning|info)/
+    head 30
+
+# ── pub ───────────────────────────────────────────────────────────
+pub, ultra:
+    keep /^(Resolved|Downloaded|error|Changed|Running)/
+    head 5
+    else "flutter pub: ok"
+
+pub:
+    head 20
+
+# ── devices ───────────────────────────────────────────────────────
+devices, ultra:
+    keep /^(1|2|3|•|Android|iOS|Chrome|web|macOS|linux|windows)/
+    head 10
+
+devices:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

@@ -1,0 +1,57 @@
+#!/usr/bin/env lowfat-filter
+# pnpm-compact — compact pnpm output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(Done|ERROR|error|WARN|warn)/
+    tail 5
+    else "pnpm install: ok"
+
+install, lite:
+    drop /^(Progress:|Resolving:|Downloading:|Fetching)/
+    head 60
+
+install:
+    drop /^(Progress:|Resolving:|Downloading:|Fetching)/
+    head 30
+
+# ── add ───────────────────────────────────────────────────────────
+add, ultra:
+    keep /^(Done|error|warn|ERROR)/
+    tail 5
+    else "pnpm add: ok"
+
+add:
+    head 30
+
+# ── test / build ──────────────────────────────────────────────────
+test|build, ultra:
+    keep /^(PASS|FAIL|Test Suites|Tests|✓|✗|error)/
+    head 10
+    else "pnpm test: ok"
+
+test|build:
+    drop /^(RUNS|PASS |$)/  
+    head 30
+
+# ── audit ─────────────────────────────────────────────────────────
+audit, ultra:
+    keep /(?i)(critical|high|moderate|low|vulnerabilit)/
+    head 5
+    else "pnpm audit: no vulnerabilities"
+
+audit:
+    head 30
+
+# ── update ────────────────────────────────────────────────────────
+update, ultra:
+    keep /^(Done|error|warn)/
+    head 5
+    else "pnpm update: ok"
+
+update:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

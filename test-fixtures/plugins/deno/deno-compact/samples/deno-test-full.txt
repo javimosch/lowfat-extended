@@ -1,0 +1,6 @@
+Check file:///home/user/project/main.test.ts
+running 2 tests from ./main.test.ts
+ok | add_test (5 ms)
+ok | subtract_test (3 ms)
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out (15 ms)

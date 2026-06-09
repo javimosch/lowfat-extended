@@ -1,0 +1,4 @@
+==> Downloading https://ghcr.io/v2/homebrew/core/curl/manifests/8.6.0
+Already downloaded: /Users/user/Library/Caches/Homebrew/downloads/curl--8.6.0.bottle
+==> Installing curl from homebrew/core
+🍺  /opt/homebrew/Cellar/curl/8.6.0: 149 files, 3.2MB

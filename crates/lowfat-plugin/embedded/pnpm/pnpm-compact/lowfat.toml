@@ -1,0 +1,6 @@
+[plugin]
+name = "pnpm-compact"
+version = "0.1.0"
+description = "Compact pnpm output for LLM contexts"
+commands = ["pnpm"]
+subcommands = ["add", "install", "build", "test", "audit", "update", "remove", "run", "lint"]

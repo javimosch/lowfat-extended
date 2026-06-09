@@ -1,0 +1,12 @@
+yarn run v1.22.21
+$ jest
+ PASS  src/__tests__/app.test.ts
+  ✓ renders without crashing (12 ms)
+  ✓ handles user input (5 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Snapshots:   0 total
+Time:        1.234 s
+Ran all test suites.
+Done in 2.45s.

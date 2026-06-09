@@ -1,0 +1,6 @@
+[plugin]
+name = "helm-compact"
+version = "0.1.0"
+description = "Compact helm output for LLM contexts"
+commands = ["helm"]
+subcommands = ["install", "upgrade", "list", "status", "history", "template", "lint", "get", "uninstall", "rollback", "repo"]

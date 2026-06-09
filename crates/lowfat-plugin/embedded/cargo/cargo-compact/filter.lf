@@ -1,0 +1,56 @@
+#!/usr/bin/env lowfat-filter
+# cargo-compact — compact cargo build/test/clippy output for LLM contexts
+# env: $sub $level $exit $args
+
+define strip-timestamps:
+    drop /^(   Compiling|   Finished|    Fresh|  Downloading|  Installing|   Locking|   Updating) /
+
+define keep-errors:
+    keep /^(error|warning|help|note|For more| = note|error\[)/
+
+define drop-clippy-noise:
+    drop /^(    Checking|   Compiling|    Finished) /
+
+build|check:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep-errors
+                head 10
+                or "cargo build: ok"
+            lite:
+                strip-timestamps
+                head 50
+            else:
+                strip-timestamps
+                head 25
+
+test:
+    match level:
+        ultra:
+            keep /^(test result|error|FAILED|running|test .* FAILED)/
+            head 10
+            or "cargo test: ok"
+        lite:
+            keep /^(test |running |test result|error|FAILED)/
+            head 80
+        else:
+            keep /^(test |running |test result|error|FAILED)/
+            head 40
+
+clippy:
+    match level:
+        ultra:
+            drop-clippy-noise
+            head 10
+        lite:
+            drop-clippy-noise
+            head 80
+        else:
+            drop-clippy-noise
+            head 40
+
+*:
+    head 30

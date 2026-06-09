@@ -1,0 +1,3 @@
+echo "Building..."
+cc -o program main.c utils.c
+just: ok

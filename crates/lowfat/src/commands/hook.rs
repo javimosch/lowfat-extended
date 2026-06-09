@@ -85,6 +85,6 @@ mod tests {
 
     #[test]
     fn skips_unknown_command() {
-        assert_eq!(rewrite_command("curl https://example.com"), None);
+        assert_eq!(rewrite_command("xzy --foo bar"), None);
     }
 }

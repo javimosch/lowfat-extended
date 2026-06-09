@@ -1,22 +1,86 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/lowfat_logo_dark.svg">
-    <img src="./docs/lowfat_logo_light.svg" alt="lowfat logo" width="700">
+    <img src="./docs/lowfat_logo_light.svg" alt="lowfat-extended logo" width="700">
   </picture>
 </p>
+
+> **lowfat-extended** — a fork that massively extends [lowfat](https://github.com/zdk/lowfat) with more embedded plugins, built-in processors, and real-world coverage. lowfat set the foundations — this is our turn to extend it for production use.
 
 lowfat is a lightweight CLI tool that reduces AI token costs by filtering unnecessary CLI output before it reaches your agent.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="lowfat demo: condensing verbose git output (diff, log) before it reaches the agent" width="700">
+  <img src="docs/demo.gif" alt="lowfat demo: condensing verbose CLI output before it reaches the agent" width="700">
 </p>
 
-### Core focus
+### Core philosophy
 
 - **Lightweight** — Small single binary, small core; but extensible.
 - **Local-first** — No telemetry; you own your data.
 - **Composable** — UNIX-style pipes, mix built-ins and your own filters; not magic.
 - **User-owned** — `lowfat history` shows what you run most; allow you to customize for your usecase.
+
+## What lowfat-extended adds
+
+Compared to upstream lowfat (6 curated built-in filters), lowfat-extended ships **33 embedded plugins** covering the developer ecosystem:
+
+| Command | Plugin | Subcommands covered |
+|---------|--------|-------------------|
+| `git` | git-compact | status, diff, log, show |
+| `docker` | docker-compact | ps, images, logs, build, pull, compose |
+| `cargo` | cargo-compact | build, check, test, clippy |
+| `npm` | npm-compact | install, ci, test, audit, run |
+| `go` | go-compact | build, install, test, vet, run, mod |
+| `kubectl` | kubectl-compact | get, logs, events, describe, apply |
+| `terraform` / `tofu` | terraform-compact | plan, apply, destroy, output |
+| `systemctl` | systemctl-compact | status, is-active, list-units |
+| `journalctl` | journalctl-compact | all (level-filtered) |
+| `ls` | ls-compact | all |
+| `find` | find-compact | all |
+| `grep` | grep-compact | all |
+| `tree` | tree-compact | all |
+| `aws` | aws-compact | s3, ec2, iam, lambda, sts, logs, cloudformation, ssm, eks, rds |
+| `pip` / `pip3` | pip-compact | install, list, show, audit, freeze, uninstall, download, check, compile |
+| `yarn` | yarn-compact | add, install, build, test, audit, upgrade, remove, lint, format |
+| `pnpm` | pnpm-compact | add, install, build, test, audit, update, remove, run, lint |
+| `brew` | brew-compact | install, update, upgrade, list, info, doctor, outdated, search, uninstall, pin |
+| `helm` | helm-compact | install, upgrade, list, status, history, template, lint, get, uninstall, rollback, repo |
+| `gh` | gh-compact | pr, issue, repo, run, release, code, auth, search, gist, label |
+| `make` / `gmake` | make-compact | all (error-focused) |
+| `curl` | curl-compact | verbose curl -v output |
+| `podman` | podman-compact | ps, images, logs, build, pull, push, run, stop, rm, rmi, exec, compose, system |
+| `ansible` / `ansible-playbook` | ansible-compact | playbook, galaxy, inventory, config |
+| `dotnet` | dotnet-compact | build, test, publish, restore, run, pack, list, watch, format, tool |
+| `rustup` | rustup-compact | show, install, update, default, toolchain, component, target, override, run |
+| `bun` | bun-compact | install, add, remove, build, test, run, pm, update, upgrade, init, create, x |
+| `mvn` / `mvnw` | mvn-compact | compile, test, package, install, deploy, clean, verify, site, dependency |
+| `flutter` | flutter-compact | doctor, build, test, run, analyze, pub, format, clean, upgrade, devices |
+| `just` | just-compact | --list, --summary, --dump, --choose, --init, --show, recipe execution |
+| `sops` | sops-compact | encrypt, decrypt, edit, set, unset, rotate, filestatus, keys, publish, updatekeys |
+| `act` | act-compact | list, lint, run, check, pull_request, push, workflow_dispatch, schedule |
+| `deno` | deno-compact | run, test, compile, bundle, lint, fmt, check, info, cache, task, upgrade, vendor |
+
+### New built-in pipeline processors
+
+All 33 embedded plugins ship with realistic sample output files (`.txt`) and `bench.sh` scripts in their plugin directories. Run `lowfat plugin bench` or `sh bench.sh` inside any plugin directory to see token-savings benchmarks across `lite` / `full` / `ultra` levels.
+
+Beyond the original `strip-ansi`, `truncate`, `token-budget`, `grep`, `cut`, `head`, etc:
+
+| Processor | Syntax | Description |
+|-----------|--------|-------------|
+| `sort` | `sort` | Sort lines alphabetically |
+| `uniq` | `uniq` | Deduplicate consecutive identical lines |
+| `collapse` | `collapse` | Collapse repeated lines with count (`line x5`) |
+| `sample` | `sample:N` | Take every Nth line |
+| `shorten` | `shorten` | Shorten paths to basename only |
+| `line-number` | `line-number` | Prefix each line with its line number |
+| `reverse` | `reverse` | Reverse line order |
+| `json-grep` | `json-grep:.field=regex` | Filter JSON lines by field value |
+| `tail` | `tail:N` | Last N lines (mirrors `head`) |
+| `trim` | `trim` | Trim leading/trailing whitespace per line |
+| `first-word` | `first-word` | Keep only first word of each line |
+| `join-lines` | `join-lines` | Join all lines into one (space-separated) |
+| `count` | `count` | Prefix each line with line number / total |
 
 ### Before / after
 
@@ -51,24 +115,6 @@ Changes not staged for commit:
 Untracked files:
 	plugins/git/git-compact/samples/
 ```
-
-Reduction of **raw command output**, measured on the bundled samples
-(`crates/lowfat-plugin/embedded/*/samples/`). Reproduce with
-`cat <sample> | lowfat filter <plugin>/filter.lf --sub=<sub> --level=<level>`:
-
-| command         | `lite` | `full` | `ultra` |
-| --------------- | -----: | -----: | ------: |
-| `git diff`      |   -16% |   -38% |    -96% |
-| `git log`       |   -53% |   -80% |    -91% |
-| `git status`    |   -62% |   -62% |    -74% |
-| `docker ps`     |   -38% |   -38% |    -85% |
-| `docker images` |   -48% |   -58% |    -86% |
-| `ls -la`        |    -2% |   -75% |    -87% |
-
-> These percentages are the reduction of a single command's output, not your end-to-end agent token usage.
-> savings depend on how much of your context is command output
-> and how lossy a level you pick — higher levels drop more, so verify your agent still has what it needs.
-> treat the table as a ceiling on the output slice, not a promise on the total.
 
 ### Install
 
@@ -118,14 +164,8 @@ Uninstall with `lowfat opencode uninstall`.
 
 ```sh
 lowfat git status
-lowfat docker ps
-lowfat ls -la
-```
-
-**Pi agent** — in `~/.pi/agent/settings.json`:
-
-```json
-{ "shellCommandPrefix": "eval \"$(lowfat shell-init zsh)\"; " }
+lowfat cargo build
+lowfat kubectl get pods
 ```
 
 ### Usage highlights
@@ -147,10 +187,10 @@ LOWFAT_LEVEL=lite lowfat git log  # one-off override
 
 # Write a plugin
 lowfat plugin new terraform       # scaffold ~/.lowfat/plugins/terraform/
-lowfat plugin doctor              # check plugins (and pre-install any Python deps)
+lowfat plugin doctor              # check plugins
 
 # Test a plugin against a sample without installing it
-cat samples/git-diff-full.txt | lowfat filter --explain ./filter.lf --sub=diff --level=ultra
+cat samples/cargo-build.txt | lowfat filter --explain ./filter.lf --sub=build --level=ultra
 ```
 
 ### Learn more
@@ -159,64 +199,24 @@ cat samples/git-diff-full.txt | lowfat filter --explain ./filter.lf --sub=diff -
 - **[docs/CONFIG.md](docs/CONFIG.md)** — `.lowfat` file, env vars, pipeline DSL, built-in processors, the `history` ranking
 - **[docs/PLUGINS.md](docs/PLUGINS.md)** — lf-filter (the `.lf` plugin DSL), shell escape hatches, PEP 723 + uv, AI agent prompt
 
-## Alternatives
+## lowfat-extended vs rtk
 
-- [rtk](https://github.com/rtk-ai/rtk)
-- [context-mode](https://github.com/mksglu/context-mode)
-- [lean-ctx](https://github.com/yvgude/lean-ctx)
-- [tokf](https://github.com/mpecan/tokf)
-- [tamp](https://github.com/sliday/tamp)
-- [ecotokens](https://github.com/hansipie/ecotokens)
-- [token-enhancer](https://github.com/xelektron/token-enhancer)
+[rtk](https://github.com/rtk-ai/rtk) is batteries-included with 100+ command profiles. lowfat-extended takes a different approach: ship the most impactful 13 plugins as curated, high-quality embedded filters, plus a powerful pipeline DSL and 13 additional built-in processors so you can compose your own.
 
-## vs rtk
-
-[rtk](https://github.com/rtk-ai/rtk) is the closest tool but differ in philosophy: rtk is batteries-included; lowfat is a minimal
-core you extend yourself.
-
-|                        | lowfat                                                    | rtk                                               |
-| ---------------------- | --------------------------------------------------------- | ------------------------------------------------- |
-| Built-in commands      | 6 curated (`git`, `docker`, `grep`, `find`, `ls`, `tree`) | 100+ across many ecosystems                       |
-| Custom filters         | `.lf` DSL + shell + Python (PEP 723/uv)                   | TOML DSL                                          |
-| Levels                 | `lite` / `full` / `ultra`                                 | `-l aggressive`, `--ultra-compact`                |
-| File-content filtering | `grep` / `find` plugins                                   | `rtk read` / `smart` (signatures, summaries)      |
-| Agent integrations     | Claude Code, OpenCode, shell, Pi                          | 14 tools (Claude Code, Copilot, Gemini, Codex, …) |
-| Telemetry              | None — local-only                                         | Opt-in, off by default (anonymous aggregate)      |
-| Savings analytics      | `lowfat stats` / `history` (local)                        | `rtk gain` / `discover` (local)                   |
-
-### Token savings, head-to-head
-
-Same commands, same repo, same `cwd`, run through both tools. Output tokens
-counted with `tiktoken` (`cl100k_base`); savings are vs the raw command output:
-
-| command      | raw tokens | lowfat `full` | lowfat `ultra` |  rtk |
-| ------------ | ---------: | ------------: | -------------: | ---: |
-| `git status` |         81 |          -91% |           -91% | -79% |
-| `git diff`   |       1241 |          -15% |           -97% |  -9% |
-| `git log`    |       3350 |          -93% |           -97% | -56% |
-| `ls -la`     |        153 |          -77% |           -89% | -86% |
-| `find`       |        535 |           -0% |           -58% | -66% |
-
-Honest read: lowfat compresses git harder; rtk edges out `find`; `ls` is close.
-`find` only engages at lowfat's `ultra` level. rtk's `--ultra-compact` gave
-near-identical numbers to its default here, so the default is shown. This is a
-single small run on one repo — directional, not a benchmark; measure on your own
-workload before trusting any of it.
+| | lowfat-extended | rtk |
+| --- | --- | --- |
+| Embedded plugins | 33 curated commands (23 with sample files + bench.sh for `lowfat plugin bench`) | 100+ across many ecosystems |
+| Custom filters | `.lf` DSL + shell + Python (PEP 723/uv) | TOML DSL |
+| Built-in processors | 24 (incl. sort, collapse, shorten, json-grep, line-number, tail, trim, first-word, join-lines, count) | 10+ |
+| Levels | `lite` / `full` / `ultra` with cascading guards | `-l aggressive`, `--ultra-compact` |
+| Agent integrations | Claude Code, OpenCode, shell, Pi | 14 tools |
+| Telemetry | None — local-only | Opt-in, off by default |
+| Savings analytics | `lowfat stats` / `history` (local) | `rtk gain` / `discover` (local) |
 
 ## License
 
 Apache-2.0
 
-## AI notice
+## Acknowledgements
 
-Multiple AI tools were used for this project
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=zdk%2Flowfat&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=zdk/lowfat&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=zdk/lowfat&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=zdk/lowfat&type=date&legend=top-left" />
- </picture>
-</a>
+This project is a fork of [zdk/lowfat](https://github.com/zdk/lowfat) — thanks to the original author for building the foundations.

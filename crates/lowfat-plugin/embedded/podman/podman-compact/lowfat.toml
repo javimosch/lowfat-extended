@@ -1,0 +1,6 @@
+[plugin]
+name = "podman-compact"
+version = "0.1.0"
+description = "Compact podman output for LLM contexts"
+commands = ["podman"]
+subcommands = ["ps", "images", "logs", "build", "pull", "push", "run", "stop", "rm", "rmi", "exec", "compose", "system"]

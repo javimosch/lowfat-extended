@@ -1,0 +1,6 @@
+[CI/Build] 🚀 Start image=catthehacker/ubuntu:act-latest
+[CI/Build]   ✅ Success - Main Checkout code
+[CI/Build]   ✅ Success - Main Run tests
+[CI/Build] ⭐ Run Main Build
+[CI/Build]   ✅ Success - Main Build
+[CI/Build] 🏁 Job succeeded

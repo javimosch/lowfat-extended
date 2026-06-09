@@ -1,0 +1,28 @@
+#!/usr/bin/env lowfat-filter
+# curl-compact — compact curl verbose output for LLM contexts
+# env: $sub $level $exit $args
+#
+# curl -v outputs diagnostic lines to stderr with these prefixes:
+#   *  — informational (connection, TLS, cert details)
+#   >  — request headers sent
+#   <  — response headers received
+#   {  — sent data block marker
+#   }  — received data block marker
+#
+# The response body goes to stdout, NOT through this filter.
+
+define drop-tls-noise:
+    drop /^\* (ALPN|SSL (certificate|verify|session|-)|CAfile|CApath|subject|issuer|start date|expire date|TLS(v| initial)|cipher|NPN)/
+
+*, ultra:
+    keep /^\* (Trying|Connected|SSL connection|Server certificate|Request|Content)|^[<>] (GET |POST |PUT |DELETE |PATCH |HEAD |HTTP\/)/
+    head 15
+    or "curl: ok"
+
+*, lite:
+    drop-tls-noise
+    head 80
+
+*:
+    drop-tls-noise
+    head 40

@@ -1,0 +1,6 @@
+[plugin]
+name = "aws-compact"
+version = "0.1.0"
+description = "Compact AWS CLI output for LLM contexts"
+commands = ["aws"]
+subcommands = ["s3", "ec2", "iam", "lambda", "sts", "logs", "cloudformation", "ssm", "eks", "rds"]

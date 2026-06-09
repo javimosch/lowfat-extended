@@ -1,0 +1,8 @@
+MSBuild version 17.8.3+3479f4269 for .NET
+  Determining projects to restore...
+  Restored /app/MyApp.csproj (in 1.2s).
+  MyApp -> /app/bin/Debug/net8.0/MyApp.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)

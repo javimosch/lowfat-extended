@@ -1,0 +1,6 @@
+[plugin]
+name = "flutter-compact"
+version = "0.1.0"
+description = "Compact flutter output for LLM contexts"
+commands = ["flutter"]
+subcommands = ["doctor", "build", "test", "run", "analyze", "pub", "format", "clean", "upgrade", "devices"]

@@ -1,0 +1,4 @@
+Logged in to github.com as user1 (oauth_token)
+Token: gho_************************************
+User: user1
+Account: user1 (active)

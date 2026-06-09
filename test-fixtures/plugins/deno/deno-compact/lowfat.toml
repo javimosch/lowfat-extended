@@ -1,0 +1,6 @@
+[plugin]
+name = "deno-compact"
+version = "0.1.0"
+description = "Compact deno output for LLM contexts"
+commands = ["deno"]
+subcommands = ["run", "test", "compile", "bundle", "lint", "fmt", "check", "info", "cache", "completions", "doc", "eval", "repl", "task", "upgrade", "vendor"]

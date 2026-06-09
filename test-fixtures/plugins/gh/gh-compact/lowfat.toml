@@ -1,0 +1,6 @@
+[plugin]
+name = "gh-compact"
+version = "0.1.0"
+description = "Compact GitHub CLI output for LLM contexts"
+commands = ["gh"]
+subcommands = ["pr", "issue", "repo", "run", "release", "code", "auth", "search", "gist", "label"]

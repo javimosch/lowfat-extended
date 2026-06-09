@@ -1,0 +1,89 @@
+#!/usr/bin/env lowfat-filter
+# helm-compact — compact helm output for LLM contexts
+
+# ── install ───────────────────────────────────────────────────────
+install, ultra:
+    keep /^(NAME|LAST DEPLOYED|NAMESPACE|STATUS|REVISION|TEST SUITE)/
+    head 10
+    else "helm install: ok"
+
+install:
+    keep /^(NAME|LAST DEPLOYED|NAMESPACE|STATUS|REVISION|TEST SUITE)/
+    head 30
+
+# ── upgrade ───────────────────────────────────────────────────────
+upgrade, ultra:
+    keep /^(Release|NAME|STATUS|REVISION)/
+    head 5
+    else "helm upgrade: ok"
+
+upgrade:
+    head 20
+
+# ── list ──────────────────────────────────────────────────────────
+list, ultra:
+    keep /^[[:space:]]*[a-zA-Z]/
+    head 15
+    else "helm list: no releases"
+
+list:
+    head 50
+
+# ── status ────────────────────────────────────────────────────────
+status, ultra:
+    keep /^(NAME|LAST DEPLOYED|NAMESPACE|STATUS|REVISION|TEST SUITE)/
+    head 10
+    else "helm status: unknown"
+
+status:
+    head 30
+
+# ── history ───────────────────────────────────────────────────────
+history, ultra:
+    keep /^(REVISION|UPDATE|STATUS|Chart|DESCRIPTION)/
+    head 10
+    else "helm history: empty"
+
+history:
+    head 30
+
+# ── template ──────────────────────────────────────────────────────
+template, ultra:
+    keep /^(# Source:|apiVersion|kind|metadata)/
+    head 20
+
+template, lite:
+    head 60
+
+template:
+    head 30
+
+# ── lint ──────────────────────────────────────────────────────────
+lint, ultra:
+    keep /^(==> Linting|ERROR|WARN|info)/
+    head 10
+    else "helm lint: ok"
+
+lint:
+    head 30
+
+# ── get ───────────────────────────────────────────────────────────
+get, ultra:
+    keep /^(USER-SUPPLIED|COMPUTED|affinity|nodeSelector|tolerations|replicas|image)/
+    head 15
+
+get:
+    head 40
+
+# ── repo ──────────────────────────────────────────────────────────
+repo, ultra:
+    keep /^(NAME|URL|Error|already)/
+    head 10
+    else "helm repo: ok"
+
+repo:
+    head 30
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

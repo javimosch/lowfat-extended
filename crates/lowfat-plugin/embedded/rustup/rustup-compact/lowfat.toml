@@ -1,0 +1,6 @@
+[plugin]
+name = "rustup-compact"
+version = "0.1.0"
+description = "Compact rustup output for LLM contexts"
+commands = ["rustup"]
+subcommands = ["show", "install", "update", "default", "toolchain", "component", "target", "override", "run"]

@@ -1,0 +1,6 @@
+[plugin]
+name = "cargo-compact"
+version = "0.1.0"
+description = "Compact cargo build/test/clippy output for LLM contexts"
+commands = ["cargo"]
+subcommands = ["build", "check", "test", "clippy"]

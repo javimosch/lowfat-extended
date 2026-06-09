@@ -1,0 +1,2 @@
+Check file:///home/user/project/main.ts
+Hello from Deno!

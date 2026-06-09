@@ -1,0 +1,22 @@
+#!/usr/bin/env lowfat-filter
+# journalctl-compact — compact journalctl output for LLM contexts
+# env: $sub $level $exit $args
+
+# journalctl has no subcommands — all output is log lines.
+# The only distinction is whether --follow (-f) was passed
+# (which is a streaming/firehose use case).
+# We key off $args for follow detection and default to static output.
+
+*:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /ERROR|FATAL|panic|Exception|failed|error/
+                tail 20
+                or "journalctl: no errors"
+            lite:
+                tail 100
+            else:
+                tail 50

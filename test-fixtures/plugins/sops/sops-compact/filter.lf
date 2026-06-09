@@ -1,0 +1,67 @@
+#!/usr/bin/env lowfat-filter
+# sops-compact — compact sops output for LLM contexts
+
+# ── encrypt / decrypt ─────────────────────────────────────────────
+encrypt, ultra:
+    keep /^(Encrypted|File|sops|error)/
+    head 3
+    else "sops encrypt: ok"
+
+encrypt:
+    head 10
+
+decrypt, ultra:
+    head 5
+    else "sops decrypt: ok"
+
+decrypt:
+    head 15
+
+edit:
+    head 10
+
+# ── set / unset ───────────────────────────────────────────────────
+set, ultra:
+    keep /^(Set|sops|error)/
+    head 3
+    else "sops set: ok"
+
+set:
+    head 10
+
+unset, ultra:
+    keep /^(Removed|sops|error)/
+    head 3
+    else "sops unset: ok"
+
+unset:
+    head 10
+
+# ── rotate / updatekeys ───────────────────────────────────────────
+rotate, ultra:
+    keep /^(Rotated|File|error)/
+    head 3
+    else "sops rotate: ok"
+
+rotate:
+    head 10
+
+updatekeys, ultra:
+    keep /^(Updated|File|error)/
+    head 3
+    else "sops updatekeys: ok"
+
+updatekeys:
+    head 10
+
+# ── filestatus ────────────────────────────────────────────────────
+filestatus, ultra:
+    keep /^(File|encrypted|modified|error)/
+    head 5
+
+filestatus:
+    head 15
+
+# ── default ───────────────────────────────────────────────────────
+*:
+    head 30

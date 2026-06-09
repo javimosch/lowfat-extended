@@ -1,0 +1,6 @@
+[plugin]
+name = "go-compact"
+version = "0.1.0"
+description = "Compact go build/test/vet output for LLM contexts"
+commands = ["go"]
+subcommands = ["build", "install", "test", "vet", "run", "mod"]

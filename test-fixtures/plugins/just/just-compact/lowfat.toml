@@ -1,0 +1,6 @@
+[plugin]
+name = "just-compact"
+version = "0.1.0"
+description = "Compact just output for LLM contexts"
+commands = ["just"]
+subcommands = ["--list", "--summary", "--choose", "--dump", "--edit", "--evaluate", "--init", "--show"]

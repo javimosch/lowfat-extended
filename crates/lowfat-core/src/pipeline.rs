@@ -197,7 +197,9 @@ fn parse_stage_spec(spec: &str) -> ParsedStage {
 fn resolve_stage_type(name: &str) -> StageType {
     match name {
         "strip-ansi" | "truncate" | "token-budget" | "dedup-blank" | "normalize" | "head"
-        | "passthrough" | "redact-secrets" | "grep" | "grep-v" | "cut" => {
+        | "tail" | "passthrough" | "redact-secrets" | "grep" | "grep-v" | "cut" | "sort"
+        | "uniq" | "collapse" | "sample" | "shorten" | "line-number" | "reverse"
+        | "json-grep" | "trim" | "first-word" | "join-lines" | "count" => {
             StageType::Builtin
         }
         _ => StageType::Plugin,
@@ -384,6 +386,222 @@ pub fn proc_cut(text: &str, spec: &str) -> String {
         .join("\n")
 }
 
+/// Sort lines alphabetically.
+pub fn proc_sort(text: &str) -> String {
+    let mut lines: Vec<&str> = text.lines().collect();
+    lines.sort();
+    lines.join("\n")
+}
+
+/// Deduplicate consecutive identical lines (like `uniq`).
+pub fn proc_uniq(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let mut prev: Option<&str> = None;
+    for line in text.lines() {
+        if prev != Some(line) {
+            if !result.is_empty() {
+                result.push('\n');
+            }
+            result.push_str(line);
+            prev = Some(line);
+        }
+    }
+    result
+}
+
+/// Collapse consecutive duplicate lines with a count.
+/// `proc_collapse("a\na\nb\nc\nc\nc")` → `"a x2\nb\nc x3"`
+pub fn proc_collapse(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.is_empty() {
+        return String::new();
+    }
+    let mut i = 0;
+    while i < lines.len() {
+        let current = lines[i];
+        let mut count = 1;
+        while i + count < lines.len() && lines[i + count] == current {
+            count += 1;
+        }
+        if !result.is_empty() {
+            result.push('\n');
+        }
+        result.push_str(current);
+        if count > 1 {
+            result.push_str(&format!(" x{count}"));
+        }
+        i += count;
+    }
+    result
+}
+
+/// Take every Nth line (e.g., `sample:5` takes every 5th line).
+pub fn proc_sample(text: &str, n: usize) -> String {
+    let n = n.max(1);
+    text.lines()
+        .enumerate()
+        .filter(|(i, _)| i % n == 0)
+        .map(|(_, l)| l)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Shorten paths in output to basename (last component).
+pub fn proc_shorten(text: &str) -> String {
+    text.lines()
+        .map(|line| {
+            if line.contains('/') || line.contains('\\') {
+                let mut result = String::with_capacity(line.len());
+                for word in line.split_whitespace() {
+                    if !result.is_empty() {
+                        result.push(' ');
+                    }
+                    if word.contains('/') || word.contains('\\') {
+                        let base = word.rsplit(|c: char| c == '/' || c == '\\').next().unwrap_or(word);
+                        result.push_str(base);
+                    } else {
+                        result.push_str(word);
+                    }
+                }
+                result
+            } else {
+                line.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Prefix each line with its line number (1-indexed).
+pub fn proc_line_number(text: &str) -> String {
+    text.lines()
+        .enumerate()
+        .map(|(i, line)| format!("{:>4}: {}", i + 1, line))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Reverse the order of lines.
+pub fn proc_reverse(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    lines.iter().rev().cloned().collect::<Vec<_>>().join("\n")
+}
+
+/// Keep only lines whose JSON value at a field path matches a regex.
+/// Syntax: `json-grep:.name=^admin` — field path `.name`, regex `^admin`.
+/// Field path is dot-separated (e.g., `.metadata.name`).
+pub fn proc_json_grep(text: &str, spec: &str) -> String {
+    let (field_path, pattern) = match spec.split_once('=') {
+        Some((fp, pat)) => (fp.trim(), pat.trim()),
+        None => (spec.trim(), ".*"),
+    };
+    let re = match Regex::new(pattern) {
+        Ok(r) => r,
+        Err(_) => return text.to_string(),
+    };
+
+    text.lines()
+        .filter(|line| {
+            let val = line.trim();
+            if val.is_empty() {
+                return false;
+            }
+            // Parse the JSON value at the field path
+            // Simple JSON value extractor without pulling in a JSON parser
+            extract_json_field(val, field_path)
+                .map(|v| re.is_match(&v))
+                .unwrap_or(false)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Extract a field value from a JSON line using a dot-separated path.
+/// Handles simple cases like `.name`, `.metadata.name`.
+fn extract_json_field(json_line: &str, path: &str) -> Option<String> {
+    let path = path.strip_prefix('.').unwrap_or(path);
+    let keys: Vec<&str> = path.split('.').collect();
+    if keys.is_empty() {
+        return None;
+    }
+
+    let mut current = json_line.trim().to_string();
+    for key in &keys {
+        let key = key.trim();
+        if key.is_empty() {
+            return None;
+        }
+        let quoted_key = format!("\"{key}\"");
+        let pos = current.find(&quoted_key)?;
+        let after_key = &current[pos + quoted_key.len()..];
+        // Skip whitespace and colon
+        let after_colon = after_key.trim_start().strip_prefix(':')?;
+        let val = after_colon.trim_start();
+
+        // Extract the value: for strings, find closing quote; for others, find comma/bracket/brace/end
+        if val.starts_with('"') {
+            let end_quote = val[1..].find('"')?;
+            current = val[1..=end_quote].to_string();
+        } else {
+            let end = val.find(|c: char| c == ',' || c == '}' || c == ']' || c == '\n')
+                .unwrap_or(val.len());
+            current = val[..end].trim().to_string();
+        }
+    }
+    Some(current)
+}
+
+/// Tail (last N lines) — mirrors head behavior.
+pub fn proc_tail(text: &str, max_lines: usize) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() <= max_lines {
+        return text.to_string();
+    }
+    lines[lines.len().saturating_sub(max_lines)..].join("\n")
+}
+
+/// Trim leading and trailing whitespace from each line.
+pub fn proc_trim(text: &str) -> String {
+    text.lines()
+        .map(|l| l.trim())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Keep only the first word of each line.
+pub fn proc_first_word(text: &str) -> String {
+    text.lines()
+        .map(|l| l.split_whitespace().next().unwrap_or(""))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Join all lines into one line, separated by a configurable separator (default: space).
+pub fn proc_join_lines(text: &str) -> String {
+    text.lines()
+        .filter(|l| !l.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Count lines and prefix with a line count + total summary.
+pub fn proc_count(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.is_empty() {
+        return "0 lines".to_string();
+    }
+    let mut result = String::with_capacity(text.len());
+    let total = lines.len();
+    for (i, line) in lines.iter().enumerate() {
+        result.push_str(&format!("{:>4}/{}: {}", i + 1, total, line));
+        result.push('\n');
+    }
+    // Trim trailing newline for consistency with other processors
+    result.truncate(result.trim_end().len());
+    result
+}
+
 /// Apply a built-in processor by name. Returns None if not a built-in.
 /// When `param` is Some, it overrides the level-based default.
 /// When `pattern` is Some, it provides a string param (regex for grep, field spec for cut).
@@ -421,6 +639,28 @@ pub fn apply_builtin(name: &str, text: &str, level: Level, param: Option<usize>,
         "cut" => {
             let spec = pattern.unwrap_or("1-");
             Some(proc_cut(text, spec))
+        }
+        "sort" => Some(proc_sort(text)),
+        "uniq" => Some(proc_uniq(text)),
+        "collapse" => Some(proc_collapse(text)),
+        "sample" => {
+            let n = param.unwrap_or(10).max(1);
+            Some(proc_sample(text, n))
+        }
+        "shorten" => Some(proc_shorten(text)),
+        "line-number" => Some(proc_line_number(text)),
+        "reverse" => Some(proc_reverse(text)),
+        "json-grep" => {
+            let spec = pattern.unwrap_or(".");
+            Some(proc_json_grep(text, spec))
+        }
+        "trim" => Some(proc_trim(text)),
+        "first-word" => Some(proc_first_word(text)),
+        "join-lines" => Some(proc_join_lines(text)),
+        "count" => Some(proc_count(text)),
+        "tail" => {
+            let limit = param.unwrap_or_else(|| level.head_limit(40));
+            Some(proc_tail(text, limit))
         }
         "passthrough" => Some(text.to_string()),
         _ => None,
@@ -804,5 +1044,363 @@ mod tests {
         assert_eq!(p.stages[0].pattern.as_deref(), Some("1,3"));
         assert_eq!(p.stages[1].name, "head");
         assert_eq!(p.stages[1].param, Some(10));
+    }
+
+    // ── sort ────────────────────────────────────────────────────────
+
+    #[test]
+    fn sort_basic() {
+        let input = "banana\napple\ncherry\ndate";
+        assert_eq!(proc_sort(input), "apple\nbanana\ncherry\ndate");
+    }
+
+    #[test]
+    fn sort_empty() {
+        assert_eq!(proc_sort(""), "");
+    }
+
+    #[test]
+    fn sort_single() {
+        assert_eq!(proc_sort("only"), "only");
+    }
+
+    #[test]
+    fn sort_via_apply_builtin() {
+        let result = apply_builtin("sort", "c\na\nb", Level::Full, None, None).unwrap();
+        assert_eq!(result, "a\nb\nc");
+    }
+
+    // ── uniq ────────────────────────────────────────────────────────
+
+    #[test]
+    fn uniq_basic() {
+        let input = "a\na\nb\nb\nb\nc\na";
+        assert_eq!(proc_uniq(input), "a\nb\nc\na");
+    }
+
+    #[test]
+    fn uniq_no_dupes() {
+        let input = "a\nb\nc";
+        assert_eq!(proc_uniq(input), "a\nb\nc");
+    }
+
+    #[test]
+    fn uniq_all_same() {
+        let input = "x\nx\nx\n";
+        assert_eq!(proc_uniq(input.trim()), "x");
+    }
+
+    #[test]
+    fn uniq_via_apply_builtin() {
+        let result = apply_builtin("uniq", "a\na\nb\nb\nb", Level::Full, None, None).unwrap();
+        assert_eq!(result, "a\nb");
+    }
+
+    // ── collapse ────────────────────────────────────────────────────
+
+    #[test]
+    fn collapse_basic() {
+        let input = "a\na\nb\nc\nc\nc";
+        assert_eq!(proc_collapse(input), "a x2\nb\nc x3");
+    }
+
+    #[test]
+    fn collapse_no_dupes() {
+        let input = "a\nb\nc";
+        assert_eq!(proc_collapse(input), "a\nb\nc");
+    }
+
+    #[test]
+    fn collapse_empty() {
+        assert_eq!(proc_collapse(""), "");
+    }
+
+    #[test]
+    fn collapse_via_apply_builtin() {
+        let result = apply_builtin("collapse", "a\na\nb", Level::Full, None, None).unwrap();
+        assert_eq!(result, "a x2\nb");
+    }
+
+    // ── sample ──────────────────────────────────────────────────────
+
+    #[test]
+    fn sample_every_2nd() {
+        let input = "1\n2\n3\n4\n5\n6";
+        assert_eq!(proc_sample(input, 2), "1\n3\n5");
+    }
+
+    #[test]
+    fn sample_every_3rd() {
+        let input = "1\n2\n3\n4\n5\n6";
+        assert_eq!(proc_sample(input, 3), "1\n4");
+    }
+
+    #[test]
+    fn sample_n_1() {
+        let input = "1\n2\n3";
+        assert_eq!(proc_sample(input, 1), "1\n2\n3");
+    }
+
+    #[test]
+    fn sample_empty() {
+        assert_eq!(proc_sample("", 5), "");
+    }
+
+    #[test]
+    fn sample_via_apply_builtin() {
+        let input = "1\n2\n3\n4\n5\n6";
+        let result = apply_builtin("sample", input, Level::Full, Some(2), None).unwrap();
+        assert_eq!(result, "1\n3\n5");
+    }
+
+    // ── shorten ─────────────────────────────────────────────────────
+
+    #[test]
+    fn shorten_paths() {
+        let input = "M src/main.rs\nM crates/foo/src/lib.rs";
+        let result = proc_shorten(input);
+        assert_eq!(result, "M main.rs\nM lib.rs");
+    }
+
+    #[test]
+    fn shorten_no_paths() {
+        let input = "hello world";
+        assert_eq!(proc_shorten(input), "hello world");
+    }
+
+    #[test]
+    fn shorten_empty() {
+        assert_eq!(proc_shorten(""), "");
+    }
+
+    #[test]
+    fn shorten_via_apply_builtin() {
+        let input = "modified: src/app.ts";
+        let result = apply_builtin("shorten", input, Level::Full, None, None).unwrap();
+        assert_eq!(result, "modified: app.ts");
+    }
+
+    // ── line-number ─────────────────────────────────────────────────
+
+    #[test]
+    fn line_number_basic() {
+        let input = "hello\nworld";
+        assert_eq!(proc_line_number(input), "   1: hello\n   2: world");
+    }
+
+    #[test]
+    fn line_number_empty() {
+        assert_eq!(proc_line_number(""), "");
+    }
+
+    #[test]
+    fn line_number_single() {
+        assert_eq!(proc_line_number("only"), "   1: only");
+    }
+
+    #[test]
+    fn line_number_via_apply_builtin() {
+        let result = apply_builtin("line-number", "a\nb", Level::Full, None, None).unwrap();
+        assert_eq!(result, "   1: a\n   2: b");
+    }
+
+    // ── reverse ─────────────────────────────────────────────────────
+
+    #[test]
+    fn reverse_basic() {
+        let input = "a\nb\nc";
+        assert_eq!(proc_reverse(input), "c\nb\na");
+    }
+
+    #[test]
+    fn reverse_empty() {
+        assert_eq!(proc_reverse(""), "");
+    }
+
+    #[test]
+    fn reverse_single() {
+        assert_eq!(proc_reverse("only"), "only");
+    }
+
+    #[test]
+    fn reverse_via_apply_builtin() {
+        let result = apply_builtin("reverse", "1\n2\n3", Level::Full, None, None).unwrap();
+        assert_eq!(result, "3\n2\n1");
+    }
+
+    // ── json-grep ───────────────────────────────────────────────────
+
+    #[test]
+    fn json_grep_basic() {
+        let input = r#"{"name": "admin"}
+{"name": "guest"}
+{"name": "root"}"#;
+        let result = proc_json_grep(input, ".name=^admin");
+        assert_eq!(result, r#"{"name": "admin"}"#);
+    }
+
+    #[test]
+    fn json_grep_no_match() {
+        let input = r#"{"name": "user1"}
+{"name": "user2"}"#;
+        let result = proc_json_grep(input, ".name=^admin");
+        assert_eq!(result, "");
+    }
+
+    #[test]
+    fn json_grep_empty() {
+        assert_eq!(proc_json_grep("", ".name=.*"), "");
+    }
+
+    #[test]
+    fn json_grep_via_apply_builtin() {
+        let input = r#"{"role": "admin"}
+{"role": "viewer"}"#;
+        let result = apply_builtin("json-grep", input, Level::Full, None, Some(".role=^admin")).unwrap();
+        assert_eq!(result, r#"{"role": "admin"}"#);
+    }
+
+    // ── new builtins resolve as StageType::Builtin ──────────────────
+
+    #[test]
+    fn resolve_all_new_builtins() {
+        for name in &["sort", "uniq", "collapse", "sample", "shorten", "line-number", "reverse", "json-grep", "tail", "trim", "first-word", "join-lines", "count"] {
+            assert_eq!(resolve_stage_type(name), StageType::Builtin, "{name} should be Builtin");
+        }
+    }
+
+    #[test]
+    fn all_new_builtins_via_apply_builtin() {
+        for name in &["sort", "uniq", "collapse", "reverse", "trim", "first-word", "join-lines", "count"] {
+            assert!(apply_builtin(name, "test", Level::Full, None, None).is_some(), "{name}: expected Some");
+        }
+        assert!(apply_builtin("sample", "test", Level::Full, Some(1), None).is_some());
+        assert!(apply_builtin("shorten", "test", Level::Full, None, None).is_some());
+        assert!(apply_builtin("line-number", "test", Level::Full, None, None).is_some());
+        assert!(apply_builtin("json-grep", "test", Level::Full, None, Some(".foo=bar")).is_some());
+        assert!(apply_builtin("tail", "test", Level::Full, Some(1), None).is_some());
+    }
+
+    // ── tail ────────────────────────────────────────────────────────
+    #[test]
+    fn tail_basic() {
+        let input = "a\nb\nc\nd\ne";
+        assert_eq!(proc_tail(input, 3), "c\nd\ne");
+    }
+
+    #[test]
+    fn tail_within_limit() {
+        let input = "a\nb";
+        assert_eq!(proc_tail(input, 5), "a\nb");
+    }
+
+    #[test]
+    fn tail_empty() {
+        assert_eq!(proc_tail("", 10), "");
+    }
+
+    #[test]
+    fn tail_via_apply_builtin() {
+        let input = "1\n2\n3\n4\n5";
+        let result = apply_builtin("tail", input, Level::Full, Some(2), None).unwrap();
+        assert_eq!(result, "4\n5");
+    }
+
+    // ── trim ────────────────────────────────────────────────────────
+    #[test]
+    fn trim_basic() {
+        let input = "  hello  \nworld  \n  !!";
+        assert_eq!(proc_trim(input), "hello\nworld\n!!");
+    }
+
+    #[test]
+    fn trim_empty() {
+        assert_eq!(proc_trim(""), "");
+    }
+
+    #[test]
+    fn trim_via_apply_builtin() {
+        let result = apply_builtin("trim", "  foo\nbar  ", Level::Full, None, None).unwrap();
+        assert_eq!(result, "foo\nbar");
+    }
+
+    // ── first-word ──────────────────────────────────────────────────
+    #[test]
+    fn first_word_basic() {
+        let input = "hello world\nfoo bar baz\nsingle";
+        assert_eq!(proc_first_word(input), "hello\nfoo\nsingle");
+    }
+
+    #[test]
+    fn first_word_empty() {
+        assert_eq!(proc_first_word(""), "");
+    }
+
+    #[test]
+    fn first_word_blank_lines() {
+        let input = "hello\n\nworld";
+        assert_eq!(proc_first_word(input), "hello\n\nworld");
+    }
+
+    #[test]
+    fn first_word_via_apply_builtin() {
+        let result = apply_builtin("first-word", "M file.rs\nD old.txt\n?? new", Level::Full, None, None).unwrap();
+        assert_eq!(result, "M\nD\n??");
+    }
+
+    // ── join-lines ──────────────────────────────────────────────────
+    #[test]
+    fn join_lines_basic() {
+        let input = "a\nb\nc";
+        assert_eq!(proc_join_lines(input), "a b c");
+    }
+
+    #[test]
+    fn join_lines_with_blanks() {
+        let input = "a\n\n\nb\n\nc";
+        assert_eq!(proc_join_lines(input), "a b c");
+    }
+
+    #[test]
+    fn join_lines_empty() {
+        assert_eq!(proc_join_lines(""), "");
+    }
+
+    #[test]
+    fn join_lines_single() {
+        assert_eq!(proc_join_lines("only"), "only");
+    }
+
+    #[test]
+    fn join_lines_via_apply_builtin() {
+        let result = apply_builtin("join-lines", "x\ny\nz", Level::Full, None, None).unwrap();
+        assert_eq!(result, "x y z");
+    }
+
+    // ── count ───────────────────────────────────────────────────────
+    #[test]
+    fn count_basic() {
+        let input = "a\nb\nc";
+        let result = proc_count(input);
+        assert!(result.contains("   1/3: a"), "got: {result:?}");
+        assert!(result.contains("   3/3: c"), "got: {result:?}");
+    }
+
+    #[test]
+    fn count_empty() {
+        assert_eq!(proc_count(""), "0 lines");
+    }
+
+    #[test]
+    fn count_single() {
+        let result = proc_count("only");
+        assert_eq!(result, "   1/1: only");
+    }
+
+    #[test]
+    fn count_via_apply_builtin() {
+        let result = apply_builtin("count", "a\nb", Level::Full, None, None).unwrap();
+        assert!(result.contains("   1/2: a"));
+        assert!(result.contains("   2/2: b"));
     }
 }

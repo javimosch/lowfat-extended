@@ -1,0 +1,60 @@
+#!/usr/bin/env lowfat-filter
+# npm-compact — compact npm output for LLM contexts
+# env: $sub $level $exit $args
+
+define strip-npm-noise:
+    drop /^(npm (http|notice|warn) |added |removed |changed |audited |found |^$)/
+    drop /^up to date|^$/
+
+install|ci:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(ERROR|ERR!|error)/
+                head 5
+                or "npm install: ok"
+            lite:
+                strip-npm-noise
+                head 30
+            else:
+                strip-npm-noise
+                head 15
+
+test:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:
+                keep /^(PASS|FAIL|Tests|Ran|ok |not ok)/
+                head 10
+                or "npm test: ok"
+            lite:
+                head 60
+            else:
+                head 30
+
+audit:
+    match level:
+        ultra:
+            keep /^#|^$/
+            head 15
+            or "npm audit: no issues"
+        lite:
+            head 80
+        else:
+            head 40
+
+run:
+    if exit failed:
+        raw
+    else:
+        match level:
+            ultra:  head 10
+            lite:   head 60
+            else:   head 30
+
+*:
+    head 30

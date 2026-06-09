@@ -1,0 +1,6 @@
+[plugin]
+name = "make-compact"
+version = "0.1.0"
+description = "Compact make output for LLM contexts"
+commands = ["make", "gmake"]
+subcommands = []
